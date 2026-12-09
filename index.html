@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>โปรแกรมออกแบบและเขียนแบบเหล็กเสริมบันไดพับผ้ายื่น (Cantilever Folded Stair Pro)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; padding: 0; }
+      .print-full { width: 100% !important; max-width: 100% !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 p-3 md:p-6">
+
+  <div class="max-w-7xl mx-auto print-full">
+    <!-- Top Bar -->
+    <div class="bg-slate-900 text-white p-5 rounded-t-xl shadow flex flex-wrap justify-between items-center gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 text-xs font-bold px-2 py-0.5 rounded">STRUCTURAL DETAILING</span>
+          <h1 class="text-xl md:text-2xl font-bold">ออกแบบ & เขียนแบบเหล็กเสริมบันไดพับผ้ายื่น (Cantilever Folded Stair)</h1>
+        </div>
+        <p class="text-slate-300 text-sm mt-1">วิเคราะห์เป็นคานยื่นรูปตัว L คว่ำ (วิธีหน่วยแรงใช้งาน WSD) แยกชนิดและขนาดเหล็กพร้อมแบบดัดเหล็ก (BBS)</p>
+      </div>
+      <div class="flex gap-2 no-print">
+        <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-lg text-sm font-semibold transition">
+          Export ตารางเหล็ก (.CSV)
+        </button>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2 rounded-lg text-sm font-semibold transition">
+          พิมพ์แบบ / Save PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white p-5 md:p-6 rounded-b-xl shadow">
+      
+      <!-- LEFT COLUMN: INPUT PARAMETERS -->
+      <div class="lg:col-span-4 space-y-5 no-print border-b lg:border-b-0 lg:border-r border-slate-200 pb-6 lg:pb-0 lg:pr-6">
+        
+        <!-- Section 1: Support Type -->
+        <div>
+          <h2 class="font-bold text-base text-slate-800 border-b border-slate-200 pb-1.5 mb-3">1. รูปแบบโครงสร้างรองรับ (Support)</h2>
+          <select id="supportType" class="w-full p-2.5 border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-800" onchange="calculate()">
+            <option value="beam" selected>แบบที่ 1 : ยื่นออกจากคานแม่บันไดข้างเดียว (เอียงตามแนวบันได)</option>
+            <option value="wall">แบบที่ 2 : ยื่นออกจากผนัง ค.ส.ล. (ฝังเหล็กเข้าผนังรับแรงดึง)</option>
+          </select>
+        </div>
+
+        <!-- Section 2: Stair Geometry -->
+        <div>
+          <h2 class="font-bold text-base text-slate-800 border-b border-slate-200 pb-1.5 mb-3">2. มิติบันไดและขั้นบันได</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ระยะยื่นสุทธิ L (ม.)</label>
+              <input type="number" id="L" value="1.50" step="0.05" min="0.5" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-bold text-blue-900" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">จำนวนขั้นทั้งหมด (ขั้น)</label>
+              <input type="number" id="steps" value="10" step="1" min="1" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-bold text-blue-900" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ระยะลูกตั้ง R (ม.)</label>
+              <input type="number" id="R" value="0.18" step="0.005" min="0.10" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-semibold" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ระยะลูกนอน T (ม.)</label>
+              <input type="number" id="T" value="0.25" step="0.005" min="0.15" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-semibold" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ความหนาพื้นพับผ้า t (ม.)</label>
+              <input type="number" id="t" value="0.10" step="0.01" min="0.08" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-semibold" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ระยะหุ้มคอนกรีต Covering (ซม.)</label>
+              <input type="number" id="cov" value="2.5" step="0.5" min="2.0" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-semibold" oninput="calculate()">
+            </div>
+          </div>
+          <div class="mt-2 bg-slate-100 p-2 rounded text-xs text-slate-600 flex justify-between">
+            <span>ความสูงรวมบันได (N × R): <b id="totalH">1.80 ม.</b></span>
+            <span>ความยาวแนวเอียง: <b id="slopeLen">3.08 ม.</b></span>
+          </div>
+        </div>
+
+        <!-- Section 3: Loads & Materials -->
+        <div>
+          <h2 class="font-bold text-base text-slate-800 border-b border-slate-200 pb-1.5 mb-3">3. น้ำหนักบรรทุกและกำลังวัสดุ</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">น้ำหนักบรรทุกจร LL (kg/m²)</label>
+              <input type="number" id="LL" value="500" step="50" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50 font-semibold" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">น้ำหนักวัสดุผิวทับหน้า (kg/m²)</label>
+              <input type="number" id="SDL" value="0" step="10" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">fc' คอนกรีตทรงกระบอก (ksc)</label>
+              <input type="number" id="fc" value="240" step="10" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50" oninput="calculate()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">fs เหล็กเสริมที่ยอมให้ (ksc)</label>
+              <input type="number" id="fs" value="1200" step="100" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Rebar Specification -->
+        <div>
+          <h2 class="font-bold text-base text-slate-800 border-b border-slate-200 pb-1.5 mb-3">4. กำหนดขนาดเหล็กเสริมแต่ละชนิด</h2>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-red-700">1. เหล็กเสริมหลัก (บน-รับโมเมนต์ลบ)</label>
+                <select id="mainBar" class="w-full mt-1 p-2 border border-red-300 rounded bg-red-50/40 font-semibold" onchange="calculate()">
+                  <option value="12" selected>DB12 มม. (1 เส้น/มุมบน)</option>
+                  <option value="16">DB16 มม. (1 เส้น/มุมบน)</option>
+                  <option value="20">DB20 มม. (1 เส้น/มุมบน)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-blue-700">2. เหล็กล่างยึดขั้นทุกมุม</label>
+                <select id="botBar" class="w-full mt-1 p-2 border border-blue-300 rounded bg-blue-50/40 font-semibold" onchange="calculate()">
+                  <option value="9">RB9 มม. (1 เส้น/มุมล่าง)</option>
+                  <option value="12" selected>DB12 มม. (1 เส้น/มุมล่าง)</option>
+                  <option value="16">DB16 มม. (1 เส้น/มุมล่าง)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-emerald-700">3. เหล็กยึดขั้นดัดถัก (Zig-zag)</label>
+                <select id="tieBar" class="w-full mt-1 p-2 border border-emerald-300 rounded bg-emerald-50/40 font-semibold" onchange="calculate()">
+                  <option value="6">RB6 มม.</option>
+                  <option value="9" selected>RB9 มม.</option>
+                  <option value="12">DB12 มม.</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-emerald-700">ระยะแอดเหล็กยึดขั้น @ (ม.)</label>
+                <input type="number" id="tieSpacing" value="0.20" step="0.05" min="0.10" class="w-full mt-1 p-2 border border-emerald-300 rounded bg-emerald-50/40 font-semibold" oninput="calculate()">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">ความหนาของคานแม่บันได / ผนัง ค.ส.ล. ที่รองรับ (ม.)</label>
+              <input type="number" id="supportThick" value="0.25" step="0.05" min="0.15" class="w-full mt-1 p-2 border border-slate-300 rounded bg-slate-50" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: DRAWINGS, CALCULATIONS & BBS -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Interactive Tabs for Views -->
+        <div class="space-y-4">
+          <!-- Drawing 1: Cross-Section (Step Profile) -->
+          <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-300 flex flex-wrap justify-between items-center gap-2">
+              <h3 class="font-bold text-slate-800 text-sm md:text-base">รูปตัด A-A : รายละเอียดการเสริมเหล็กตามแนวขั้นบันไดพับผ้า</h3>
+              <div class="flex flex-wrap gap-3 text-xs font-semibold">
+                <span class="flex items-center gap-1.5 text-red-700"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> เหล็กหลักบน (รับแรงดึง)</span>
+                <span class="flex items-center gap-1.5 text-blue-700"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> เหล็กล่างยึดมุม</span>
+                <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-4 h-1 bg-emerald-600 inline-block"></span> เหล็กยึดขั้นดัดถัก</span>
+              </div>
+            </div>
+            <div class="p-2 flex justify-center overflow-x-auto bg-slate-50/50">
+              <svg id="svgCross" width="760" height="310" viewBox="0 0 760 310"></svg>
+            </div>
+          </div>
+
+          <!-- Drawing 2: Longitudinal Section (Cantilever + Support Anchorage) -->
+          <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-300 flex flex-wrap justify-between items-center gap-2">
+              <h3 class="font-bold text-slate-800 text-sm md:text-base" id="longTitle">รูปตัด B-B : แนวยื่นบันไดและการล้วงฝังเหล็กในคานแม่บันได</h3>
+              <span class="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-semibold border border-amber-300">
+                *ห้ามต่อเหล็กเสริมหลักบริเวณโคนจุดรองรับเด็ดขาด
+              </span>
+            </div>
+            <div class="p-2 flex justify-center overflow-x-auto bg-slate-50/50">
+              <svg id="svgLong" width="760" height="270" viewBox="0 0 760 270"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Engineering Calculation Sheet -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm">
+          <div class="bg-slate-800 text-white px-4 py-2.5 flex justify-between items-center">
+            <h3 class="font-bold text-sm md:text-base">รายการคำนวณออกแบบทางวิศวกรรม (Design Calculation Sheet - WSD)</h3>
+            <span id="overallStatus" class="text-xs px-2.5 py-1 rounded font-bold bg-emerald-500 text-slate-950">ผ่านเกณฑ์ทุกข้อ (SAFE)</span>
+          </div>
+          <div id="calcSheet" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm bg-slate-50">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Bar Bending Schedule (BBS) with Bending Diagrams -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm">
+          <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-300 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-sm md:text-base">ตารางรายการตัดและดัดเหล็กเสริม (Bar Bending Schedule) — บันไดทั้งหมด <span id="lblSteps" class="text-blue-700">10</span> ขั้น</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead class="bg-slate-200 text-slate-800 border-b border-slate-300">
+                <tr>
+                  <th class="p-2.5 border-r border-slate-300">รหัส / รายการเหล็กเสริม</th>
+                  <th class="p-2.5 border-r border-slate-300 text-center">ขนาด</th>
+                  <th class="p-2.5 border-r border-slate-300 text-center">รูปแบบการดัดและระยะ (ม.)</th>
+                  <th class="p-2.5 border-r border-slate-300 text-center">จำนวน</th>
+                  <th class="p-2.5 border-r border-slate-300 text-right">ความยาวตัด/ชิ้น (ม.)</th>
+                  <th class="p-2.5 border-r border-slate-300 text-right">ความยาวรวม (ม.)</th>
+                  <th class="p-2.5 text-right">น้ำหนัก (kg)</th>
+                </tr>
+              </thead>
+              <tbody id="bbsBody" class="divide-y divide-slate-200">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+let currentBBSData = [];
+
+function calculate() {
+  // Inputs
+  const supportType = document.getElementById('supportType').value;
+  const L = parseFloat(document.getElementById('L').value) || 1.5;
+  const steps = parseInt(document.getElementById('steps').value) || 10;
+  const R = parseFloat(document.getElementById('R').value) || 0.18;
+  const T = parseFloat(document.getElementById('T').value) || 0.25;
+  const t = parseFloat(document.getElementById('t').value) || 0.10;
+  const cov_cm = parseFloat(document.getElementById('cov').value) || 2.5;
+  const LL = parseFloat(document.getElementById('LL').value) || 500;
+  const SDL = parseFloat(document.getElementById('SDL').value) || 0;
+  const fc = parseFloat(document.getElementById('fc').value) || 240;
+  const fs = parseFloat(document.getElementById('fs').value) || 1200;
+  const mainDia = parseInt(document.getElementById('mainBar').value) || 12;
+  const botDia = parseInt(document.getElementById('botBar').value) || 12;
+  const tieDia = parseInt(document.getElementById('tieBar').value) || 9;
+  const tieSpacing = parseFloat(document.getElementById('tieSpacing').value) || 0.20;
+  const supportThick = parseFloat(document.getElementById('supportThick').value) || 0.25;
+
+  // Update Geometry Summary
+  const totalH = steps * R;
+  const slopeLen = Math.sqrt(Math.pow(steps * R, 2) + Math.pow(steps * T, 2));
+  document.getElementById('totalH').innerText = `${totalH.toFixed(2)} ม.`;
+  document.getElementById('slopeLen').innerText = `${slopeLen.toFixed(2)} ม.`;
+  document.getElementById('lblSteps').innerText = steps;
+
+  // 1. Structural Analysis (Inverted L-Section Cantilever per Step)
+  const h_eff_total = R + t; // ความสูงหน้าตัดคานสมมติ = ลูกตั้ง + t (ม.)
+  // น้ำหนักคอนกรีตหน้าตัดตัว L คว่ำ = [t*(R+t) + t*(T-t)] * 2400
+  const area_L = (t * h_eff_total) + (t * Math.max(0, T - t));
+  const DL = area_L * 2400; // kg/m
+  const LL_line = (LL + SDL) * T; // kg/m
+  const W = DL + LL_line; // น้ำหนักรวมต่อ 1 ขั้น (kg/m)
+
+  // Bending Moment, Shear & Torsion transferred to Support
+  const M = 0.5 * W * L * L; // โมเมนต์ลบที่โคนคาน (kg-m)
+  const V = W * L; // แรงเฉือนสูงสุด (kg)
+  const stepPitch = Math.sqrt(R * R + T * T);
+  const Torsion_per_m = M / stepPitch; // โมเมนต์บิดเฉลี่ยต่อเมตรที่ถ่ายลงคานแม่บันได (kg-m/m)
+
+  // Concrete & Steel Check (WSD)
+  const b_cm = t * 100;
+  const h_cm = h_eff_total * 100;
+  const d_cm = h_cm - cov_cm - (tieDia / 10) - (mainDia / 20);
+  
+  const n = 9; // Modular ratio approx
+  const fc_allow = 0.45 * fc;
+  const k = 1 / (1 + (fs / (n * fc_allow)));
+  const j = 1 - (k / 3);
+  const R_coef = 0.5 * fc_allow * k * j;
+  
+  const Mc = (R_coef * b_cm * d_cm * d_cm) / 100; // โมเมนต์ต้านทานคอนกรีต (kg-m)
+  const As_req = (M * 100) / (fs * j * d_cm); // cm²
+  const As_prov = Math.PI * Math.pow(mainDia / 20, 2); // cm² (1 เส้น/มุมบน)
+  
+  // Shear & Bond Stress Check
+  const v_actual = V / (b_cm * d_cm);
+  const v_allow = 0.29 * Math.sqrt(fc);
+  
+  const perimeter = Math.PI * (mainDia / 10); // cm
+  const u_actual = V / (perimeter * j * d_cm);
+  const u_allow = Math.min((1.145 * Math.sqrt(fc)) / 1.2, 17.5); // ksc (ตามตัวอย่างในภาพ)
+  
+  // Anchorage Length Ld
+  const Ld_cm = Math.ceil(((mainDia / 10) * fs) / (4 * u_allow));
+  const Ld_m = Ld_cm / 100;
+
+  // Status Flags
+  const okMoment = Mc >= M;
+  const okSteel = As_prov >= As_req;
+  const okShear = v_actual <= v_allow;
+  const okBond = u_actual <= u_allow;
+  const allSafe = okMoment && okSteel && okShear && okBond;
+
+  const statusBadge = document.getElementById('overallStatus');
+  if (allSafe) {
+    statusBadge.className = 'text-xs px-2.5 py-1 rounded font-bold bg-emerald-500 text-slate-950';
+    statusBadge.innerText = 'ผ่านเกณฑ์ทุกข้อ (SAFE)';
+  } else {
+    statusBadge.className = 'text-xs px-2.5 py-1 rounded font-bold bg-red-600 text-white';
+    statusBadge.innerText = 'ต้องปรับขนาดหน้าตัด/เหล็ก (CHECK)';
+  }
+
+  // Render Calculation Sheet
+  document.getElementById('calcSheet').innerHTML = `
+    <div class="bg-white p-3.5 rounded-lg border border-slate-200 space-y-1.5">
+      <div class="font-bold text-slate-800 border-b pb-1 text-xs uppercase tracking-wider text-blue-800">ก. น้ำหนักบรรทุกและแรงภายใน (ต่อ 1 ขั้น)</div>
+      <div class="flex justify-between"><span>หน้าตัดรูปตัว L คว่ำ:</span> <b>(${t.toFixed(2)}×${h_eff_total.toFixed(2)}) + (${t.toFixed(2)}×${(T-t).toFixed(2)}) ม.</b></div>
+      <div class="flex justify-between"><span>น้ำหนักคงที่คอนกรีต (DL):</span> <b>${DL.toFixed(1)} kg/m</b></div>
+      <div class="flex justify-between"><span>น้ำหนักจร + วัสดุผิว ((LL+SDL)×T):</span> <b>${LL_line.toFixed(1)} kg/m</b></div>
+      <div class="flex justify-between text-blue-900 bg-blue-50 px-2 py-1 rounded"><span>น้ำหนักบรรทุกรวม (W):</span> <b>${W.toFixed(1)} kg/m</b></div>
+      <div class="flex justify-between"><span>โมเมนต์ดัดลบสูงสุด (M = ½WL²):</span> <b>${M.toFixed(1)} kg-m</b></div>
+      <div class="flex justify-between"><span>แรงเฉือนสูงสุดที่โคน (V = WL):</span> <b>${V.toFixed(1)} kg</b></div>
+      <div class="flex justify-between text-amber-800"><span>โมเมนต์บิดถ่ายลงคานแม่บันได (T):</span> <b>${Torsion_per_m.toFixed(1)} kg-m/m</b></div>
+    </div>
+
+    <div class="bg-white p-3.5 rounded-lg border border-slate-200 space-y-1.5">
+      <div class="font-bold text-slate-800 border-b pb-1 text-xs uppercase tracking-wider text-blue-800">ข. ตรวจสอบหน้าตัดคอนกรีต เหล็กเสริม และระยะฝัง</div>
+      <div class="flex justify-between"><span>หน้าตัดสมมติ b × d:</span> <b>${b_cm.toFixed(0)} × ${d_cm.toFixed(1)} ซม.</b></div>
+      <div class="flex justify-between">
+        <span>โมเมนต์ต้านทานคอนกรีต (Mc vs M):</span> 
+        <b class="${okMoment ? 'text-emerald-700' : 'text-red-600'}">${Mc.toFixed(0)} vs ${M.toFixed(0)} kg-m (${okMoment ? 'OK' : 'NG'})</b>
+      </div>
+      <div class="flex justify-between">
+        <span>เหล็กหลักต้องการ (As req):</span> 
+        <b>${As_req.toFixed(3)} cm²</b>
+      </div>
+      <div class="flex justify-between">
+        <span>เลือกใช้ 1-DB${mainDia} มม. (As prov):</span> 
+        <b class="${okSteel ? 'text-emerald-700' : 'text-red-600'}">${As_prov.toFixed(2)} cm² (${okSteel ? 'OK' : 'NG'})</b>
+      </div>
+      <div class="flex justify-between">
+        <span>หน่วยแรงเฉือน (v vs v_allow):</span> 
+        <b class="${okShear ? 'text-emerald-700' : 'text-red-600'}">${v_actual.toFixed(2)} vs ${v_allow.toFixed(2)} ksc (${okShear ? 'OK' : 'NG'})</b>
+      </div>
+      <div class="flex justify-between">
+        <span>แรงยึดเกาะ (u vs u_allow):</span> 
+        <b class="${okBond ? 'text-emerald-700' : 'text-red-600'}">${u_actual.toFixed(2)} vs ${u_allow.toFixed(2)} ksc (${okBond ? 'OK' : 'NG'})</b>
+      </div>
+      <div class="flex justify-between bg-amber-100 text-amber-950 px-2 py-1 rounded font-semibold">
+        <span>ระยะฝังยึดรับแรงดึงในคาน/ผนัง (Ld):</span> <b>${Ld_cm} ซม. (0.${Ld_cm} ม.)</b>
+      </div>
+    </div>
+  `;
+
+  // 2. Bar Bending Schedule (BBS) Calculation
+  const cov_m = cov_cm / 100;
+  const netL = L - cov_m;
+  const endHookMain = Math.max(0.12, (R + t) - 2 * cov_m); // งอฉากปลายยื่น
+  const supportHook = Math.max(0.15, (12 * mainDia) / 1000); // งอฉาก 90 องศาในคาน/ผนัง
+
+  // Item 1: Main Top Rebar (เหล็กเสริมหลักบน)
+  // ถ้า L_d มากกว่าความหนาผนัง/คาน จะดัดงอฉากลงในคาน/ผนังให้ได้ระยะรวม >= Ld
+  const straightEmbed = Math.min(Ld_m, supportThick - cov_m);
+  const bendEmbed = Math.max(supportHook, Ld_m - straightEmbed);
+  const mainCutLen = endHookMain + netL + straightEmbed + bendEmbed;
+  const mainQty = steps + 1;
+  const mainTotalLen = mainCutLen * mainQty;
+  const mainWeight = mainTotalLen * ((mainDia * mainDia) / 162);
+
+  // Item 2: Bottom Corner Rebar (เหล็กล่างยึดมุม)
+  const botEmbed = Math.min(0.20, supportThick - cov_m);
+  const botCutLen = netL + botEmbed;
+  const botQty = steps;
+  const botTotalLen = botCutLen * botQty;
+  const botWeight = botTotalLen * ((botDia * botDia) / 162);
+
+  // Item 3: Zig-zag Step Ties (เหล็กยึดขั้นดัดถักสลับ)
+  const tieSets = Math.floor(L / tieSpacing) + 1;
+  // ความยาวเส้นทแยงมุมภายใน 1 ขั้น (จากมุมล่างขึ้นมุมบน + จากมุมบนลงมุมล่างขั้นถัดไป)
+  const diagRiser = Math.sqrt(Math.pow(R, 2) + Math.pow(t - 2*cov_m, 2));
+  const diagTread = Math.sqrt(Math.pow(T, 2) + Math.pow(t - 2*cov_m, 2));
+  const tieCutLen = (steps * (diagRiser + diagTread)) + (2 * 0.10); // เผื่อขอปลาย 2 ข้าง ข้างละ 10 ซม.
+  const tieTotalLen = tieCutLen * tieSets;
+  const tieWeight = tieTotalLen * ((tieDia * tieDia) / 162);
+
+  // Item 4: Distribution / Shrinkage Steel in Support Zone (เหล็กกันร้าวเสริมเพิ่มบริเวณโคนยื่น)
+  const distQty = 2; // บน-ล่างแนวขวางโคนบันได
+  const distCutLen = slopeLen + 0.30;
+  const distTotalLen = distCutLen * distQty;
+  const distWeight = distTotalLen * ((9 * 9) / 162);
+
+  const grandTotalWeight = mainWeight + botWeight + tieWeight + distWeight;
+
+  currentBBSData = [
+    {
+      code: 'B1',
+      name: 'เหล็กเสริมหลัก (บน-รับโมเมนต์ลบ)',
+      dia: `DB${mainDia} มม.`,
+      shape: `งอปลาย ${endHookMain.toFixed(2)} + ยื่น ${netL.toFixed(2)} + ฝัง ${straightEmbed.toFixed(2)} + งอลง ${bendEmbed.toFixed(2)}`,
+      qty: `${mainQty} เส้น`,
+      cutLen: mainCutLen.toFixed(2),
+      totalLen: mainTotalLen.toFixed(2),
+      weight: mainWeight.toFixed(1),
+      color: 'text-red-700',
+      svgShape: `<svg width="110" height="32" viewBox="0 0 110 32"><polyline points="10,22 10,8 90,8 90,26" fill="none" stroke="#dc2626" stroke-width="2.5"/><text x="50" y="20" font-size="8" text-anchor="middle" fill="#7f1d1d">Ld=${Ld_cm}ซม.</text></svg>`
+    },
+    {
+      code: 'B2',
+      name: 'เหล็กล่างยึดขั้นทุกมุม',
+      dia: `${botDia === 9 ? 'RB' : 'DB'}${botDia} มม.`,
+      shape: `เส้นตรงยาว ${netL.toFixed(2)} + ล้วงฝัง ${botEmbed.toFixed(2)}`,
+      qty: `${botQty} เส้น`,
+      cutLen: botCutLen.toFixed(2),
+      totalLen: botTotalLen.toFixed(2),
+      weight: botWeight.toFixed(1),
+      color: 'text-blue-700',
+      svgShape: `<svg width="110" height="32" viewBox="0 0 110 32"><line x1="10" y1="16" x2="100" y2="16" stroke="#2563eb" stroke-width="2.5"/><text x="55" y="12" font-size="8" text-anchor="middle" fill="#1e3a8a">${botCutLen.toFixed(2)} ม.</text></svg>`
+    },
+    {
+      code: 'T1',
+      name: `เหล็กยึดขั้นดัดถัก @ ${tieSpacing.toFixed(2)} ม.`,
+      dia: `${tieDia === 6 || tieDia === 9 ? 'RB' : 'DB'}${tieDia} มม.`,
+      shape: `ดัดฟันปลา ${steps} ขั้น (ช่วงละ ${diagRiser.toFixed(2)}/${diagTread.toFixed(2)} ม.)`,
+      qty: `${tieSets} ชุด`,
+      cutLen: tieCutLen.toFixed(2),
+      totalLen: tieTotalLen.toFixed(2),
+      weight: tieWeight.toFixed(1),
+      color: 'text-emerald-700',
+      svgShape: `<svg width="110" height="32" viewBox="0 0 110 32"><polyline points="10,24 25,8 40,24 55,8 70,24 85,8 100,24" fill="none" stroke="#059669" stroke-width="2"/></svg>`
+    },
+    {
+      code: 'D1',
+      name: 'เหล็กเสริมกันร้าวแนวโคนบันได',
+      dia: 'RB9 มม.',
+      shape: `วิ่งตามแนวเอียงตลอดความยาวบันได (${slopeLen.toFixed(2)} + 0.30)`,
+      qty: `${distQty} เส้น`,
+      cutLen: distCutLen.toFixed(2),
+      totalLen: distTotalLen.toFixed(2),
+      weight: distWeight.toFixed(1),
+      color: 'text-slate-700',
+      svgShape: `<svg width="110" height="32" viewBox="0 0 110 32"><line x1="10" y1="24" x2="100" y2="8" stroke="#475569" stroke-width="2"/></svg>`
+    }
+  ];
+
+  let bbsHTML = '';
+  currentBBSData.forEach(item => {
+    bbsHTML += `
+      <tr class="hover:bg-slate-50">
+        <td class="p-2.5 border-r border-slate-300 font-semibold ${item.color}">
+          <span class="inline-block bg-slate-200 text-slate-800 text-xs px-1.5 py-0.5 rounded mr-1">${item.code}</span>
+          ${item.name}
+        </td>
+        <td class="p-2.5 border-r border-slate-300 text-center font-bold">${item.dia}</td>
+        <td class="p-2.5 border-r border-slate-300 text-center">
+          <div class="flex flex-col items-center">
+            ${item.svgShape}
+            <span class="text-[11px] text-slate-600">${item.shape}</span>
+          </div>
+        </td>
+        <td class="p-2.5 border-r border-slate-300 text-center font-semibold">${item.qty}</td>
+        <td class="p-2.5 border-r border-slate-300 text-right font-mono">${item.cutLen}</td>
+        <td class="p-2.5 border-r border-slate-300 text-right font-mono">${item.totalLen}</td>
+        <td class="p-2.5 text-right font-bold font-mono">${item.weight}</td>
+      </tr>
+    `;
+  });
+
+  bbsHTML += `
+    <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-400">
+      <td colspan="6" class="p-2.5 text-right border-r border-slate-300">น้ำหนักเหล็กเสริมรวมสุทธิ (แนะนำเผื่อตัดเศษหน้างาน +5% = ${(grandTotalWeight * 1.05).toFixed(1)} kg)</td>
+      <td class="p-2.5 text-right text-blue-800 text-base font-mono">${grandTotalWeight.toFixed(1)} kg</td>
+    </tr>
+  `;
+  document.getElementById('bbsBody').innerHTML = bbsHTML;
+
+  // Draw SVGs
+  drawCrossSection(R, T, t, mainDia, botDia, tieDia, tieSpacing);
+  drawLongSection(supportType, L, R, t, Ld_m, straightEmbed, bendEmbed, mainDia, botDia, tieDia, tieSpacing, supportThick);
+}
+
+// SVG 1: Cross-Section (Folded Stair Profile)
+function drawCrossSection(R, T, t, mainDia, botDia, tieDia, tieSpacing) {
+  const svg = document.getElementById('svgCross');
+  const scale = 280;
+  const sR = R * scale;
+  const sT = T * scale;
+  const st = t * scale;
+
+  const startX = 180;
+  const startY = 250;
+  const numShow = 3;
+
+  let topPts = [];
+  let botPts = [];
+  let curX = startX;
+  let curY = startY;
+
+  for (let i = 0; i < numShow; i++) {
+    topPts.push(`${curX},${curY}`);
+    topPts.push(`${curX},${curY - sR}`);
+    topPts.push(`${curX + sT},${curY - sR}`);
+
+    botPts.unshift(`${curX + st},${curY + st}`);
+    botPts.unshift(`${curX + st},${curY - sR + st}`);
+    botPts.unshift(`${curX + sT + st},${curY - sR + st}`);
+
+    curX += sT;
+    curY -= sR;
+  }
+
+  const polyPoints = [...topPts, ...botPts].join(' ');
+
+  // Zig-zag tie & Rebar dots
+  let zigZag = [];
+  let dotsHTML = '';
+  const cov = 9;
+  curX = startX;
+  curY = startY;
+
+  for (let i = 0; i < numShow; i++) {
+    let bx = curX + st - cov;
+    let by = curY + st - cov;
+    let tx = curX + cov;
+    let ty = curY - sR + cov;
+
+    zigZag.push(`${bx},${by}`);
+    zigZag.push(`${tx},${ty}`);
+
+    // Bottom corner bar (Blue)
+    dotsHTML += `<circle cx="${bx - 3}" cy="${by - 3}" r="4.5" fill="#2563eb" stroke="white" stroke-width="1" />`;
+    // Top main bar (Red)
+    dotsHTML += `<circle cx="${tx + 4}" cy="${ty + 4}" r="6" fill="#dc2626" stroke="white" stroke-width="1" />`;
+
+    curX += sT;
+    curY -= sR;
+  }
+  zigZag.push(`${curX + cov},${curY + cov}`);
+  dotsHTML += `<circle cx="${curX + cov + 4}" cy="${curY + cov + 4}" r="6" fill="#dc2626" stroke="white" stroke-width="1" />`;
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+      </marker>
+    </defs>
+
+    <!-- Concrete Folded Slab -->
+    <polygon points="${polyPoints}" fill="#e2e8f0" stroke="#334155" stroke-width="2" />
+    
+    <!-- Zig-Zag Tie -->
+    <polyline points="${zigZag.join(' ')}" fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round" />
+    
+    <!-- Rebar Dots -->
+    ${dotsHTML}
+
+    <!-- Dimensions: Tread T -->
+    <line x1="${startX + sT}" y1="${startY - sR - 12}" x2="${startX + sT}" y2="${startY - sR - 32}" stroke="#475569" stroke-width="1" />
+    <line x1="${startX + 2*sT}" y1="${startY - sR - 12}" x2="${startX + 2*sT}" y2="${startY - sR - 32}" stroke="#475569" stroke-width="1" />
+    <line x1="${startX + sT}" y1="${startY - sR - 24}" x2="${startX + 2*sT}" y2="${startY - sR - 24}" stroke="#334155" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+    <text x="${startX + 1.5*sT}" y="${startY - sR - 30}" font-size="12" text-anchor="middle" fill="#0f172a" font-weight="bold">ลูกนอน T = ${T.toFixed(2)} ม.</text>
+
+    <!-- Dimensions: Riser R -->
+    <line x1="${startX + 3*sT + st + 8}" y1="${startY - 3*sR}" x2="${startX + 3*sT + st + 28}" y2="${startY - 3*sR}" stroke="#475569" stroke-width="1" />
+    <line x1="${startX + 3*sT + st + 8}" y1="${startY - 2*sR}" x2="${startX + 3*sT + st + 28}" y2="${startY - 2*sR}" stroke="#475569" stroke-width="1" />
+    <line x1="${startX + 3*sT + st + 20}" y1="${startY - 3*sR}" x2="${startX + 3*sT + st + 20}" y2="${startY - 2*sR}" stroke="#334155" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+    <text x="${startX + 3*sT + st + 30}" y="${startY - 2.5*sR + 4}" font-size="12" fill="#0f172a" font-weight="bold">ลูกตั้ง R = ${R.toFixed(2)} ม.</text>
+
+    <!-- Dimensions: Thickness t -->
+    <line x1="${startX + 3*sT + st + 8}" y1="${startY - 2*sR + st}" x2="${startX + 3*sT + st + 28}" y2="${startY - 2*sR + st}" stroke="#475569" stroke-width="1" />
+    <line x1="${startX + 3*sT + st + 20}" y1="${startY - 2*sR}" x2="${startX + 3*sT + st + 20}" y2="${startY - 2*sR + st}" stroke="#334155" stroke-width="1.5" />
+    <text x="${startX + 3*sT + st + 30}" y="${startY - 2*sR + st/2 + 4}" font-size="12" fill="#0f172a" font-weight="bold">หนา t = ${t.toFixed(2)} ม.</text>
+
+    <!-- Callout Annotations -->
+    <g font-size="12" font-weight="bold">
+      <rect x="12" y="16" width="250" height="92" rx="6" fill="white" stroke="#cbd5e1" />
+      <text x="22" y="38" fill="#dc2626">● B1: เหล็กเสริมหลัก 1-DB${mainDia} (ทุกมุมบน)</text>
+      <text x="22" y="60" fill="#059669">━ T1: เหล็กยึดขั้น ${tieDia === 6 || tieDia === 9 ? 'RB' : 'DB'}${tieDia} @ ${tieSpacing.toFixed(2)} ม.</text>
+      <text x="22" y="82" fill="#2563eb">● B2: เหล็กล่างยึดมุม 1-${botDia === 9 ? 'RB' : 'DB'}${botDia} (ทุกมุมล่าง)</text>
+      <text x="22" y="100" fill="#64748b" font-size="10.5" font-weight="normal">*ดัดเหล็ก T1 ถักสลับต่อเนื่องระหว่างเหล็กบน-ล่าง</text>
+    </g>
+  `;
+}
+
+// SVG 2: Longitudinal Section (Cantilever + Support Beam or RC Wall)
+function drawLongSection(supportType, L, R, t, Ld_m, straightEmbed, bendEmbed, mainDia, botDia, tieDia, tieSpacing, supportThick) {
+  const svg = document.getElementById('svgLong');
+  const titleEl = document.getElementById('longTitle');
+  
+  const supW = Math.max(85, supportThick * 320);
+  const supX = 540;
+  const topY = 65;
+
+  const scaleX = 250;
+  const sL = Math.min(L * scaleX, 450);
+  const sR = R * 230;
+  const st = t * 230;
+  const sStraight = Math.min(straightEmbed * 300, supW - 14);
+  const sBend = Math.min(bendEmbed * 260, 110);
+
+  // Stirrup vertical lines
+  let stirrupsHTML = '';
+  const numTies = Math.floor(L / tieSpacing);
+  const stepPx = sL / numTies;
+  for (let x = supX - stepPx; x > supX - sL + 12; x -= stepPx) {
+    stirrupsHTML += `<line x1="${x}" y1="${topY + 6}" x2="${x}" y2="${topY + sR + st - 6}" stroke="#059669" stroke-width="2" stroke-dasharray="5,2" />`;
+  }
+
+  let supportHTML = '';
+  if (supportType === 'beam') {
+    titleEl.innerText = 'รูปตัด B-B : บันไดพับผ้ายื่นออกจากคานแม่บันไดข้างเดียว (แสดงระยะฝัง Ld)';
+    const beamH = 185;
+    supportHTML = `
+      <!-- Stringer Beam -->
+      <rect x="${supX}" y="${topY}" width="${supW}" height="${beamH}" fill="#cbd5e1" stroke="#334155" stroke-width="2" />
+      <!-- Beam Stirrup -->
+      <rect x="${supX + 8}" y="${topY + 8}" width="${supW - 16}" height="${beamH - 16}" fill="none" stroke="#059669" stroke-width="1.5" />
+      <!-- Beam Longitudinal Rebars -->
+      <circle cx="${supX + 15}" cy="${topY + 15}" r="4.5" fill="#1e3a8a" />
+      <circle cx="${supX + supW - 15}" cy="${topY + 15}" r="4.5" fill="#1e3a8a" />
+      <circle cx="${supX + 15}" cy="${topY + beamH/2}" r="4" fill="#1e3a8a" />
+      <circle cx="${supX + supW - 15}" cy="${topY + beamH/2}" r="4" fill="#1e3a8a" />
+      <circle cx="${supX + 15}" cy="${topY + beamH - 15}" r="4.5" fill="#1e3a8a" />
+      <circle cx="${supX + supW - 15}" cy="${topY + beamH - 15}" r="4.5" fill="#1e3a8a" />
+      <text x="${supX + supW/2}" y="${topY + beamH + 16}" font-size="11.5" text-anchor="middle" fill="#1e293b" font-weight="bold">คานแม่บันได (${supportThick.toFixed(2)} ม.)</text>
+    `;
+  } else {
+    titleEl.innerText = 'รูปตัด B-B : บันไดพับผ้ายื่นออกจากผนัง ค.ส.ล. (แสดงระยะฝังรับแรงดึง)';
+    supportHTML = `
+      <!-- RC Wall extending up and down -->
+      <rect x="${supX}" y="15" width="${supW}" height="240" fill="#cbd5e1" stroke="#334155" stroke-width="2" />
+      <!-- Wall Vertical Rebars -->
+      <line x1="${supX + 12}" y1="15" x2="${supX + 12}" y2="255" stroke="#2563eb" stroke-width="2.5" />
+      <line x1="${supX + supW - 12}" y1="15" x2="${supX + supW - 12}" y2="255" stroke="#2563eb" stroke-width="2.5" />
+      <!-- Wall Horizontal Ties -->
+      <circle cx="${supX + 17}" cy="35" r="3.5" fill="#1e3a8a" />
+      <circle cx="${supX + supW - 17}" cy="35" r="3.5" fill="#1e3a8a" />
+      <circle cx="${supX + 17}" cy="230" r="3.5" fill="#1e3a8a" />
+      <circle cx="${supX + supW - 17}" cy="230" r="3.5" fill="#1e3a8a" />
+      <text x="${supX + supW + 10}" y="135" font-size="12" fill="#1e293b" font-weight="bold">ผนัง ค.ส.ล.</text>
+      <text x="${supX + supW + 10}" y="152" font-size="11" fill="#475569">หนา ${supportThick.toFixed(2)} ม.</text>
+    `;
+  }
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="arrow2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a"/>
+      </marker>
+    </defs>
+
+    ${supportHTML}
+
+    <!-- Cantilever Step Side Profile (Riser + t) -->
+    <rect x="${supX - sL}" y="${topY}" width="${sL}" height="${sR}" fill="#f8fafc" stroke="#334155" stroke-width="1.5" />
+    <rect x="${supX - sL}" y="${topY + sR}" width="${sL}" height="${st}" fill="#e2e8f0" stroke="#334155" stroke-width="1.5" />
+
+    <!-- Dashed line separating Riser and t -->
+    <line x1="${supX - sL}" y1="${topY + sR}" x2="${supX}" y2="${topY + sR}" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3" />
+
+    <!-- Stirrup vertical projections -->
+    ${stirrupsHTML}
+
+    <!-- Bottom Corner Rebar (Blue) -->
+    <line x1="${supX - sL + 8}" y1="${topY + sR + st - 8}" x2="${supX + Math.min(45, supW - 12)}" y2="${topY + sR + st - 8}" stroke="#2563eb" stroke-width="2.5" />
+
+    <!-- Top Main Rebar with End Hook & Support Anchorage (Red) -->
+    <polyline points="${supX - sL + 8},${topY + sR + st - 12} ${supX - sL + 8},${topY + 8} ${supX + sStraight},${topY + 8} ${supX + sStraight},${topY + 8 + sBend}" 
+              fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linejoin="round" />
+
+    <!-- Dimension: Cantilever Span L -->
+    <line x1="${supX - sL}" y1="${topY + sR + st + 15}" x2="${supX - sL}" y2="${topY + sR + st + 35}" stroke="#0f172a" stroke-width="1" />
+    <line x1="${supX}" y1="${topY + sR + st + 15}" x2="${supX}" y2="${topY + sR + st + 35}" stroke="#0f172a" stroke-width="1" />
+    <line x1="${supX - sL}" y1="${topY + sR + st + 26}" x2="${supX}" y2="${topY + sR + st + 26}" stroke="#0f172a" stroke-width="1.5" marker-start="url(#arrow2)" marker-end="url(#arrow2)" />
+    <text x="${supX - sL/2}" y="${topY + sR + st + 43}" font-size="13" text-anchor="middle" font-weight="bold" fill="#0f172a">ระยะยื่นสุทธิ L = ${L.toFixed(2)} ม.</text>
+
+    <!-- Dimension: Total Depth (R + t) on left -->
+    <line x1="${supX - sL - 18}" y1="${topY}" x2="${supX - sL - 18}" y2="${topY + sR + st}" stroke="#0f172a" stroke-width="1.5" />
+    <text x="${supX - sL - 24}" y="${topY + (sR+st)/2 + 4}" font-size="11" text-anchor="end" font-weight="bold" fill="#334155">R+t = ${(R+t).toFixed(2)} ม.</text>
+
+    <!-- Labels -->
+    <text x="${supX - 8}" y="${topY - 12}" font-size="12" text-anchor="end" fill="#dc2626" font-weight="bold">
+      เหล็กหลัก B1: 1-DB${mainDia} ฝังยึดรวม Ld = ${(Ld_m*100).toFixed(0)} ซม. ➔
+    </text>
+    <text x="${supX - sL + 10}" y="${topY - 12}" font-size="11.5" text-anchor="start" fill="#059669" font-weight="bold">
+      เหล็กยึดขั้น T1 @ ${tieSpacing.toFixed(2)} ม.
+    </text>
+    <text x="${supX - sL + 10}" y="${topY + sR + st + 13}" font-size="11" text-anchor="start" fill="#2563eb" font-weight="bold">
+      เหล็กล่าง B2: 1-${botDia === 9 ? 'RB' : 'DB'}${botDia}
+    </text>
+  `;
+}
+
+// Export BBS to CSV for Excel
+function exportCSV() {
+  let csv = "\uFEFFรหัส,รายการเหล็กเสริม,ขนาด,รูปแบบการดัด,จำนวน,ความยาวตัด/ชิ้น (ม.),ความยาวรวม (ม.),น้ำหนัก (kg)\n";
+  currentBBSData.forEach(r => {
+    csv += `"${r.code}","${r.name}","${r.dia}","${r.shape}","${r.qty}",${r.cutLen},${r.totalLen},${r.weight}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `BBS_Cantilever_Folded_Stair_${document.getElementById('L').value}m.csv`;
+  link.click();
+}
+
+// Initial Run
+calculate();
+</script>
+</body>
+</html>
